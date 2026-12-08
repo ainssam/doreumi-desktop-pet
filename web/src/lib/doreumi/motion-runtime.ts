@@ -14,6 +14,7 @@ import { createDoreumiWardrobe, removeDoreumiWardrobe } from '@/lib/doreumi/moti
 import { advanceMotionCamera, blendMotionFrames } from '@/lib/doreumi/motion-camera';
 import { applyDoreumiAtlasSampling } from '@/lib/doreumi/motion-material';
 import { applyDressColors, createDressUniforms, DRESS_FRAGMENT, DRESS_FRAGMENT_UNIFORMS, takeOffDressItem, wearDressItem } from '@/lib/doreumi/motion-dress';
+import { applyDoreumiToneTree, createDoreumiToneUniforms, injectDoreumiTone } from '@/lib/doreumi/doreumiTone';
 import type { DoreumiDress } from '@/lib/doreumi/items';
 import { createTeacherKit, type TeacherKit, type TeacherSide } from '@/lib/doreumi/motion-teacher';
 import { createPace, DOREUMI_FRAME_WAIT_MARGIN_MS, DOREUMI_MEASURE_EVERY_DRAWS, doreumiFrameBudget, doreumiLowPower, LOW_POWER_TOUCH_FRAME_MS, reducedMotionQuery, stepPace, TOUCH_RESUME_MS } from '@/lib/doreumi/motion-budget';
@@ -107,6 +108,9 @@ function disposeObject(root: THREE.Object3D) {
 export type DoreumiStableFraming = { top: number; bottom: number; side: number };
 export const DOREUMI_STABLE_FRAMING: DoreumiStableFraming = { top: .32, bottom: .25, side: .25 };
 
+/** 상점·홈 조명에서 정면 몸 밝기가 고른 색 코드와 같아지는 노출(2026-11-16 측정: 빛 받은 밝기 ÷ 고른 색 = 1.12). */
+export const DOREUMI_SHOP_TONE_EXPOSURE = 0.89;
+
 export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: AbortSignal, onMotionFrame?: DoreumiStageHandler, stable?: DoreumiStableFraming, fitDress: boolean | "height" = false): Promise<DoreumiRenderer> {
   // 가속이 없는 기기인지는 렌더러를 만들기 전에 따로 재 본다. 그런 기기에서는 가장자리 다듬기(4배 표본)가 장면마다 가장 비싸서 끈다.
   const softwareRendering = probeSoftwareWebGL();
@@ -177,6 +181,8 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     const [gltf, skin, neutral, assetManifest] = result; manifest = assetManifest;
     motion = new DoreumiMotion(model!, gltf.animations);
     const dressUniforms = createDressUniforms();
+    // 몸과 입은 아이템을 같은 색 보정으로 마무리한다(doreumiTone.ts). 렌더러의 AgX 곡선은 이 둘에 쓰지 않는다.
+    const tone = createDoreumiToneUniforms(DOREUMI_SHOP_TONE_EXPOSURE);
     const uniforms = { faceSkin: { value: skin }, faceInk: { value: neutral }, faceNext: { value: neutral }, faceBlend: { value: 1 }, faceBounds: { value: new THREE.Vector4(-.4, -.12, .4, .64) }, ...dressUniforms };
     model!.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -188,8 +194,10 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
           material.map.generateMipmaps = false; material.map.minFilter = THREE.LinearFilter; material.map.needsUpdate = true;
         }
         material.roughness = .9; material.metalness = 0;
+        material.toneMapped = false;
         material.onBeforeCompile = shader => {
           Object.assign(shader.uniforms, uniforms);
+          injectDoreumiTone(shader, tone);
           applyDoreumiAtlasSampling(shader);
           shader.vertexShader = 'varying vec3 vFacePosition;\nvarying vec3 vFaceRest;\n' + shader.vertexShader;
           shader.vertexShader = shader.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\nvFacePosition = transformed;\nvFaceRest = position;');
@@ -207,7 +215,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
             diffuseColor.rgb = diffuseColor.rgb*(1.-inkAlpha*faceGate) + inkPremultiplied*faceGate;
           `);
         };
-        material.customProgramCacheKey = () => 'doreumi-approved-face-v2-centroid-dress2-plate';
+        material.customProgramCacheKey = () => 'doreumi-approved-face-v2-centroid-dress2-plate-tone1';
       }
     });
     const holder = new THREE.Group(); holder.add(model!); scene.add(holder);
@@ -219,7 +227,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     let contextAction = '';
     // Base look by default; seasonal clothes are chosen explicitly (shop), never auto-applied.
     let season: DoreumiLook = 'everyday', automaticSeason = false;
-    let wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe);
+    let wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); applyDoreumiToneTree([wardrobe], tone);
     let dressItems: Awaited<ReturnType<typeof wearDressItem>>[] = [], dressRequest = 0;
     let dressFitHalfHeight = 0;
     const dressFitBounds = new THREE.Box3(), dressRigidMeshes: THREE.Mesh[] = [];
@@ -308,7 +316,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     function render(delta = 0, immediate = false) {
       if (disposed) return;
       const nextSeason = automaticSeason ? doreumiSeason() : season;
-      if (nextSeason !== season) { removeDoreumiWardrobe(wardrobe); season = nextSeason; wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); }
+      if (nextSeason !== season) { removeDoreumiWardrobe(wardrobe); season = nextSeason; wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); applyDoreumiToneTree([wardrobe], tone); }
       const state = motion!.inspect();
       if (lastRenderedAction.startsWith('meshy:') && state.action === 'Idle') { targetYaw = 0; facing = 'front'; }
       lastRenderedAction = state.action;
@@ -555,7 +563,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
       setLocomotionRate(rate) { motion!.setLocomotionRate(rate); },
       setSeason(value) {
         automaticSeason = value === 'auto'; const nextSeason: DoreumiLook = value === 'auto' ? doreumiSeason() : value;
-        if (nextSeason !== season) { removeDoreumiWardrobe(wardrobe); season = nextSeason; wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); }
+        if (nextSeason !== season) { removeDoreumiWardrobe(wardrobe); season = nextSeason; wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); applyDoreumiToneTree([wardrobe], tone); }
         render(0, true);
       },
       async setDress(dress) {
@@ -563,12 +571,13 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
         // The one official item (flower pin) is still drawn in code; everything else is a member's .glb.
         const official: DoreumiLook = dress.items.some(item => item.id === 'flower-pin') ? 'flower-pin' : 'everyday';
         automaticSeason = false;
-        if (official !== season) { removeDoreumiWardrobe(wardrobe); season = official; wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); }
+        if (official !== season) { removeDoreumiWardrobe(wardrobe); season = official; wardrobe = createDoreumiWardrobe(model!, season); model!.add(wardrobe); applyDoreumiToneTree([wardrobe], tone); }
         const request = ++dressRequest;
         const loaded = await Promise.all(dress.items.filter(item => item.asset).map(item => wearDressItem(loader, model!, item, signal).catch(() => null)));
         const kept = loaded.filter((item): item is NonNullable<typeof item> => !!item);
         if (request !== dressRequest || disposed) { kept.forEach(takeOffDressItem); return; }
         dressItems.forEach(takeOffDressItem); dressItems = kept;
+        applyDoreumiToneTree(kept.flatMap(item => item.objects), tone);
         dressFitHalfHeight = 0; dressFitBounds.makeEmpty(); dressRigidMeshes.length = 0; tiltFitBounds = null;
         if (fitDress) {
           model!.updateMatrixWorld(true);
