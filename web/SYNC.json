@@ -110,6 +110,11 @@
       "bytes": 16261,
       "sha256": "2ca3f2c7eedb824bcb108534ebf2d7cd740335aa9a4429b991847f89001ed866"
     },
+    "docs/doreumi/line-art-guide.md": {
+      "blob": "14ecfddd64e49b3118bd177c74cf1a713d4c0671",
+      "bytes": 7789,
+      "sha256": "fc2564861682aabe9f5db47496b6afc7f8df6a478b0fcea03244cb8b6febd46c"
+    },
     "docs/doreumi/low-ledge-candidate-review.json": {
       "blob": "84259929d68106d5ad7c7b9fb0975e3b4997299a",
       "bytes": 25083,
@@ -644,6 +649,11 @@
       "blob": "cc5c13897041a4f9686aa4508babee195d0b169f",
       "bytes": 34548,
       "sha256": "3f0c8855e3a7e36f1e6dc51b19374c851d97aea951c35a05019cf12a97ce5ae9"
+    },
+    "public/doreumi/id-photo-base.webp": {
+      "blob": "a674b4398a256c1196b55eebdcd7d412340cb3b0",
+      "bytes": 15720,
+      "sha256": "2fd1786c66f094e4a50915af66661d0526451b9286b265381d94a0545665bc0e"
     },
     "public/doreumi/immutable/doreumi-master.ff950b38e254c5a92c4d198bc333cf9b5763883f5f824de06b8c688019f0afa1.glb": {
       "blob": "f62fac484673fc543b48c6cdde1002b6239245e2",
@@ -3726,9 +3736,9 @@
       "sha256": "307b560f0a0b15e08f8c06983674d8b7fac0b6d11ec1aabb12f0a5f35f3692dd"
     },
     "src/components/doreumi/useDoreumiLocomotion.ts": {
-      "blob": "0a4c2791eec4eb6a988d80486f3c4d9a981143ea",
-      "bytes": 40627,
-      "sha256": "5d2f4bad4deedfdb9cb271c5fd18261a40f0cd90076b8c1c4a0d70208292378d"
+      "blob": "132f7a736230bf70f23317e4ccff73f789f3ed23",
+      "bytes": 41620,
+      "sha256": "da6d93773c68d92fd969571a683d5d02915e5d4a60226d9423553d6c9ad3dd99"
     },
     "src/components/doreumi/useDoreumiPersonality.ts": {
       "blob": "69721767855ea91896c21335aa64ade342826cdf",
@@ -3744,6 +3754,11 @@
       "blob": "2e622e6ee5a9ef0385c818ddc7d7e93a45ac8b66",
       "bytes": 2065,
       "sha256": "79a88b23fcef78cc416fc4897b47bc9ba6b7ec075fcf91b7b4e9fc99318db3db"
+    },
+    "src/lib/doreumi/doreumiTone.ts": {
+      "blob": "858cb0f468c6ea427c14dbf40eea23ea9f2924a1",
+      "bytes": 4647,
+      "sha256": "242b0184bc1dded5b21676d39674411154d6067ff868558bfa41f9e428d8df7b"
     },
     "src/lib/doreumi/itemFile.ts": {
       "blob": "a483fcb50e5c5c0488851ef51c202c5039ed4a59",
@@ -3876,9 +3891,9 @@
       "sha256": "5d99480b283510da14704a0c1bdddaa2d7df55ff6268b6be4958265b572c3f8f"
     },
     "src/lib/doreumi/motion-runtime.ts": {
-      "blob": "bb54cb1fcc4e5152708db25e1ab81e10946ed24e",
-      "bytes": 53256,
-      "sha256": "7b23d51fbd86be3c5749d600a0c7ad61673bb216b400279a9ce1f44b0cfe6831"
+      "blob": "42b9d1a8df42268553b16cc1c83b8b06d4fb85a0",
+      "bytes": 54108,
+      "sha256": "4d58add8c385416379021e098f6a60b14cad54a2046d90612e6bb11b93976eb5"
     },
     "src/lib/doreumi/motion-skin-probes.ts": {
       "blob": "7a6a2378e3b9e2220271d20ef2ed53975e26015a",
@@ -4021,14 +4036,14 @@
       "sha256": "28a53f9a1faa5264c2aaf69bb825db595a8be474f851bff39f0d420caf24df00"
     },
     "tests/doreumi-locomotion.test.mjs": {
-      "blob": "5fa16529c13f0f5655c798618a889e19e1ba810f",
-      "bytes": 25554,
-      "sha256": "9646a8f9d0210f3cf7797bea2f9956f66d10ab405352f1247471d78b93ee6143"
+      "blob": "ea076b78c9b626d12ae4326e0ed680028136c199",
+      "bytes": 26078,
+      "sha256": "14d2f1b8aef065a0fa241e00bd3d68caa53322b149706c7442158e0f6ecd46d8"
     },
     "tests/doreumi-material.test.mjs": {
-      "blob": "48409f2beed4734caf7939fa0b3fadd5a4a89f0a",
-      "bytes": 4368,
-      "sha256": "1c06ae9d4d272b879ad7f86ab383d0849384c2b7b7c9297cf59b0c8f29efe505"
+      "blob": "a75bce5f50c14810bbc0c953001600fb0fc77de3",
+      "bytes": 4853,
+      "sha256": "db69d5ee42d5a4975e16895dee910825b76f3ce817d1b08455e6ee1b5e6d71eb"
     },
     "tests/doreumi-meshy-clap.test.mjs": {
       "blob": "6fccaf7320979fe263596499711cf4cd2477f7c9",
@@ -4175,8 +4190,8 @@
   "note": "도름스(DoRms) 개편 브랜치에서 scripts/doreumi/upstream-sync.mjs 로 맞춘 상태. 다음 동기화의 비교 기준이라 손으로 고치지 않는다.",
   "originalAssetsPin": "b2cb2a6f7646a298c577a2dbe510a2a75cb9161b",
   "source": {
-    "branch": "claude/button-preview-1106",
-    "commit": "0ea459413777cef9fde3119358646fa4735a3493",
+    "branch": "main",
+    "commit": "429f9b72e3e6134d0f24d8ab23513d20fd065a34",
     "dirty": false,
     "project": "DoRms"
   }

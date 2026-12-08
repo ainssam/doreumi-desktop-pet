@@ -443,6 +443,19 @@ export function useDoreumiLocomotion(options: Options) {
       paint();
       return;
     }
+    // 홈을 떠나면(쉬는 자리가 사라짐) 홈 가운데에서 벽까지 걸어가지 않고 곧바로 오른쪽 벽에 선다(2026-12-05 형 지시
+    // "게시판 같은데로 이동하면 우측에 있어야 하는데 홈에있떤 가운데에서 걸어서 이동하네 자동으로 우측으로가게하고").
+    // 화면이 정한 벽(homeSide, 제작실 = 왼쪽)이 있으면 그 벽. 끌어 옮긴 뒤 가까운 벽으로 걸어가는 것은 finish() 가 그대로 한다.
+    if (before && !latest.current.homeAnchors && !pointer.current) {
+      if (state.current.phase !== "idle" || frame.current !== null) reset(false);
+      node.style.removeProperty("--doreumi-rest-x");
+      positioned.current = false; returnPending.current = false;
+      const b = bounds(), side: WallSide = latest.current.homeSide ?? "right", x = wallX(side, b);
+      state.current = { ...state.current, side, x, y: restYAt(x, b) };
+      setRestSide(side);
+      paint();
+      return;
+    }
     if (pointer.current || state.current.phase !== "idle" || positioned.current) return;
     const b = bounds(), side = state.current.side;
     // 대화창을 닫으며 화면을 옮길 때 붙들어 둔 자리(DoreumiHost closeForNavigation)가 있으면 거기서 출발한다.

@@ -110,7 +110,7 @@ function hookHarness(extra={},storage=new Map()){
  const api=fixtureModule.exports.useDoreumiLocomotion(options);
  const cleanups=effects.map(fn=>fn());
  const event=(x,y,other={})=>({isPrimary:true,button:0,buttons:1,pointerId:1,clientX:x,clientY:y,currentTarget:target,preventDefault(){},...other});
- return {api,event,frames,element,styles,sets,options,geometry,viewport,storage,rectReads:()=>rectReads,clearReads:()=>{rectReads=0;},emit:name=>{for(const fn of [...(listeners.get(name)??[])])fn();},starts:()=>starts,captured:()=>captured,dispose:()=>cleanups.forEach(fn=>fn?.())};
+ return {api,event,frames,element,styles,sets,options,effects,geometry,viewport,storage,rectReads:()=>rectReads,clearReads:()=>{rectReads=0;},emit:name=>{for(const fn of [...(listeners.get(name)??[])])fn();},starts:()=>starts,captured:()=>captured,dispose:()=>cleanups.forEach(fn=>fn?.())};
 }
 test('actual pointer handlers distinguish taps and drag, suppress release click, release capture and clean RAF',()=>{
  const h=hookHarness(),p=h.api.pointerHandlers;
@@ -338,4 +338,14 @@ test('wide screens start on the left wall unless the screen asks otherwise, and 
  assert.equal(homeX('left',bounds),520,'홈 바닥 줄 링크트리 오른쪽');
  assert.equal(homeX('right',bounds),930,'홈 바닥 줄 도름스 약속 왼쪽');
  assert.equal(homeX('right',{...bounds,homeAnchors:undefined}),wallX('right',{...bounds,homeAnchors:undefined}),'다른 화면은 벽 끝');
+});
+
+test('leaving home snaps straight to the right wall instead of walking from the home spot (2026-12-05)',()=>{
+ const h=hookHarness({firstWideSide:'left',phone:false,homeAnchors:{left:300,right:600}});
+ h.options.homeAnchors=null;h.sets.length=0;
+ for(const fn of h.effects)fn();
+ assert.equal(h.frames.size,0,'달리지 않는다');
+ assert.equal(h.styles.has('--doreumi-rest-x'),false,'붙들어 둔 자리 없이 CSS 벽 자리에 선다');
+ assert.ok(h.sets.includes('right'),'오른쪽 벽');
+ h.dispose();
 });

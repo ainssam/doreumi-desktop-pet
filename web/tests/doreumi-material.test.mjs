@@ -5,6 +5,7 @@ import test from 'node:test';
 import { ShaderChunk, ShaderLib } from 'three';
 import { applyDoreumiAtlasSampling } from '../src/lib/doreumi/motion-material.ts';
 import { DOREUMI_FACE_PLATE, DRESS_FRAGMENT, DRESS_FRAGMENT_UNIFORMS, facePlateWeight } from '../src/lib/doreumi/motion-dress.ts';
+import { createDoreumiToneUniforms, injectDoreumiTone } from '../src/lib/doreumi/doreumiTone.ts';
 
 test('original atlas UV stays inside MSAA coverage without changing global shaders or other maps', () => {
   const originals = { ...ShaderChunk }, standard = ShaderLib.standard;
@@ -24,10 +25,15 @@ test('actual body shader retains the complete expression and neutral-skin compos
   const end = runtime.indexOf('material.customProgramCacheKey', start);
   assert.ok(start >= 0 && end > start);
   const material = {}, uniforms = { faceSkin: {}, faceInk: {}, faceNext: {}, faceBlend: {}, faceBounds: {} };
-  vm.runInNewContext(runtime.slice(start, end), { material, uniforms, applyDoreumiAtlasSampling, DRESS_FRAGMENT, DRESS_FRAGMENT_UNIFORMS });
+  const tone = createDoreumiToneUniforms(1);
+  vm.runInNewContext(runtime.slice(start, end), { material, uniforms, tone, injectDoreumiTone, applyDoreumiAtlasSampling, DRESS_FRAGMENT, DRESS_FRAGMENT_UNIFORMS });
   const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} };
   material.onBeforeCompile(shader);
   assert.equal(shader.uniforms.faceNext, uniforms.faceNext);
+  // Body and worn items share one finish (doreumiTone.ts) instead of the renderer's AgX curve.
+  assert.equal(shader.uniforms.doreumiExposure, tone.doreumiExposure);
+  assert.ok(shader.fragmentShader.includes('doreumiCompress(mix('));
+  assert.ok(!shader.fragmentShader.includes('#include <tonemapping_fragment>'));
   assert.ok(shader.vertexShader.includes('vFacePosition = transformed;\nvFaceRest = position;'));
   assert.ok(shader.fragmentShader.includes('mix(fromInk.a,toInk.a,faceBlend)'));
   assert.ok(shader.fragmentShader.includes('cleanSkin.a*faceGate'));
