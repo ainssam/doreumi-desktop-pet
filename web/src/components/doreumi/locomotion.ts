@@ -6,7 +6,7 @@ export type LocomotionPhase = "idle" | "dragged" | "falling" | "landing" | "runn
 export type WallSide = "left" | "right";
 /** 턱: 그 위에 서는 화면 구간. top 은 턱 윗면의 화면 y(발이 닿는 선). 휴대폰 홈 바닥 줄의 링크 묶음이 이것이다. */
 export type Ledge = { left: number; right: number; top: number };
-export type MotionBounds = { width: number; height: number; viewportWidth: number; viewportHeight: number; occupiedBottom: number; ledges?: readonly Ledge[]; wallVisibleWidth?: number; homeVisibleWidth?: number; wallReserve?: number;
+export type MotionBounds = { width: number; height: number; viewportWidth: number; viewportHeight: number; occupiedBottom: number; ledges?: readonly Ledge[]; wallVisibleWidth?: number; homeVisibleWidth?: number; wallReserve?: number; wallReserveRight?: number;
   /** 벽 대신 쉬는 자리(상자 x). 데스크톱 홈은 바닥 줄 글자 사이(왼쪽은 '링크트리' 바로 오른쪽, 오른쪽은 '도름스 약속' 바로 왼쪽, 2026-10-28). 없으면 벽. */
   homeAnchors?: { left: number | null; right: number | null } };
 /**
@@ -42,8 +42,11 @@ export const wallX = (side: WallSide, b: MotionBounds) => {
   const inset = typeof b.wallVisibleWidth === "number" && Number.isFinite(b.wallVisibleWidth)
     ? b.width - Math.max(1, Math.min(b.width, b.wallVisibleWidth)) : wallInset(b.width);
   // wallReserve: 벽 끝에 무언가(데스크톱 우체통)가 서 있으면 그만큼 안쪽에 쉰다. 걸어 다니는 범위도 함께 줄어 그 자리로 걸어 들어가지 않는다.
+  // wallReserveRight: 넓은 화면 오른쪽 아래 끝의 맨 위로 · 맨 아래로 단추 자리(2026-12-17 형 지시 "맨위 맨아래로 가는 버튼은 우측하단 끝에 있게하고,
+  // 도름이가 그 왼쪽에 있게하자 둘이 나란히"). 오른쪽 벽에서만 그만큼 안쪽에 선다.
   const reserve = Math.max(0, b.wallReserve ?? 0);
-  return side === "left" ? -inset + reserve : Math.max(-inset + reserve, b.viewportWidth - b.width + inset - reserve);
+  const right = reserve + Math.max(0, b.wallReserveRight ?? 0);
+  return side === "left" ? -inset + reserve : Math.max(-inset + reserve, b.viewportWidth - b.width + inset - right);
 };
 /** The movement boundary and the everyday resting place can differ on phones. */
 export const homeX = (side: WallSide, b: MotionBounds) => {

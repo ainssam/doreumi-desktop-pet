@@ -21,6 +21,8 @@ type Options = {
   wallVisibleWidth?: number;
   /** 벽 끝에 비워 둘 폭(px). 데스크톱에서 우체통이 벽 끝에 서고 도름이는 그 안쪽에 쉰다(2026-10-30). */
   wallReserve?: number;
+  /** 오른쪽 벽에서만 더 비워 둘 폭(px). 넓은 화면 오른쪽 아래 끝의 맨 위로 · 맨 아래로 단추 자리(2026-12-17). */
+  wallReserveRight?: number;
   /** Phones keep the original floor position until a member deliberately pushes the body against a wall. */
   mobileWallDocking?: boolean;
   /** A surface such as messages temporarily requires the wall without overwriting the member's choice. */
@@ -97,7 +99,7 @@ export function useDoreumiLocomotion(options: Options) {
     }
     const view = window.visualViewport;
     const floorHome = latest.current.phone && latest.current.mobileWallDocking && !wallDockedRef.current && !latest.current.forceWallDock;
-    return { width: size.width, height: size.height, viewportWidth: window.innerWidth, viewportHeight: view ? view.height + view.offsetTop : window.innerHeight, occupiedBottom: latest.current.occupiedBottom, ledges: latest.current.ledges, wallVisibleWidth: latest.current.wallVisibleWidth, wallReserve: latest.current.wallReserve, homeVisibleWidth: floorHome ? size.width - wallInset(size.width) : undefined, homeAnchors: latest.current.homeAnchors ?? undefined };
+    return { width: size.width, height: size.height, viewportWidth: window.innerWidth, viewportHeight: view ? view.height + view.offsetTop : window.innerHeight, occupiedBottom: latest.current.occupiedBottom, ledges: latest.current.ledges, wallVisibleWidth: latest.current.wallVisibleWidth, wallReserve: latest.current.wallReserve, wallReserveRight: latest.current.wallReserveRight, homeVisibleWidth: floorHome ? size.width - wallInset(size.width) : undefined, homeAnchors: latest.current.homeAnchors ?? undefined };
   }, []);
   /** 놓았을 때·공연 뒤 돌아갈 벽: 화면이 정한 벽(homeSide)이 먼저, 없으면 가까운 벽(휴대폰도 같다, 2026-10-07). */
   const homeOf = useCallback((x: number, b: MotionBounds): WallSide => latest.current.homeSide ?? homeWall(x, b, latest.current.phone), []);
@@ -482,6 +484,15 @@ export function useDoreumiLocomotion(options: Options) {
     returnPending.current = true; state.current = { ...state.current, x };
     resumeHome();
   }, [ledgeKey, bounds, resumeHome]);
+  // 오른쪽 아래 단추 자리가 생기거나 없어지면(스크롤이 생기는 화면으로 옮김 등) 오른쪽 벽에 쉬던 도름이가 새 자리로 걸어간다.
+  // 아직 자리를 잡지 않았으면 CSS 가 --doreumi-wall-reserve-right 로 바로 그린다.
+  const reserveRight = Math.round(options.wallReserveRight ?? 0);
+  useEffect(() => {
+    if (state.current.phase !== "idle" || pointer.current || frame.current !== null || !positioned.current) return;
+    if ((latest.current.homeSide ?? state.current.side) !== "right") return;
+    returnPending.current = true;
+    resumeHome();
+  }, [reserveRight, resumeHome]);
   useEffect(() => { if (options.stageEnabled === false) stopStage(); }, [options.stageEnabled, stopStage]);
   useEffect(() => {
     if (state.current.phase !== "idle") {
