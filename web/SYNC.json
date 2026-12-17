@@ -3731,14 +3731,14 @@
       "sha256": "91eb157bf4fc9a37b0c307327a737813aa4d8c178d80dfc263b8734fa82f9590"
     },
     "src/components/doreumi/locomotion.ts": {
-      "blob": "366dfaf2556a9d9406683a215043bb8f443538cb",
-      "bytes": 24215,
-      "sha256": "307b560f0a0b15e08f8c06983674d8b7fac0b6d11ec1aabb12f0a5f35f3692dd"
+      "blob": "52c8dfe40c0c4b206c18770e10938edbf30d8680",
+      "bytes": 24617,
+      "sha256": "80723ab387632fbbc6ae6cec665ebcac3f88891d94e86ffea97432ccc7bb2ef9"
     },
     "src/components/doreumi/useDoreumiLocomotion.ts": {
-      "blob": "132f7a736230bf70f23317e4ccff73f789f3ed23",
-      "bytes": 41620,
-      "sha256": "da6d93773c68d92fd969571a683d5d02915e5d4a60226d9423553d6c9ad3dd99"
+      "blob": "ffd4fc9bf60f788aac64831367431b0bb31320f0",
+      "bytes": 42493,
+      "sha256": "35133e2c8303bce8e5cf31df2ea9b0e2b4100fbb56010cddc2da4405435aa45f"
     },
     "src/components/doreumi/useDoreumiPersonality.ts": {
       "blob": "69721767855ea91896c21335aa64ade342826cdf",
@@ -4190,8 +4190,8 @@
   "note": "도름스(DoRms) 개편 브랜치에서 scripts/doreumi/upstream-sync.mjs 로 맞춘 상태. 다음 동기화의 비교 기준이라 손으로 고치지 않는다.",
   "originalAssetsPin": "b2cb2a6f7646a298c577a2dbe510a2a75cb9161b",
   "source": {
-    "branch": "main",
-    "commit": "429f9b72e3e6134d0f24d8ab23513d20fd065a34",
+    "branch": "claude/1217-comment-dock",
+    "commit": "c2403145816dbc2fb4bac077f65bf0ebd2fec043",
     "dirty": false,
     "project": "DoRms"
   }
