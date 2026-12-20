@@ -17,6 +17,9 @@ type Options = {
   /** 이 화면에서 늘 돌아갈 벽. 있으면 놓은 자리·화면 폭과 상관없이 이 벽이 자기 자리다(제작실 작업판은 왼쪽, 2026-10-06).
    *  왼쪽이면 공연 이동도 화면 왼쪽 절반 안에서만 해서 오른쪽 구석 단추를 가리지 않는다. 사라지면 고정 전에 쉬던 벽으로 돌아간다. */
   homeSide?: WallSide | null;
+  /** 자판이 떠 보이는 화면이 줄었을 때 그 위로 따라 올라설지. 도름이 자기 대화창이 열려 있을 때만 켠다. 꺼져 있으면 원래 바닥(화면 아래)에 그대로 서고
+   *  자판에 가려져도 둔다(2026-12-18 형 지시 "입력 할 때는 언제든 그냥 원래 있던 자리에 있고 … 키보드에 따라서 위로 올라가고 그렇게 하지 마"). */
+  followKeyboard?: boolean;
   /** Visible avatar-box width at either wall; omitted keeps the original host geometry. */
   wallVisibleWidth?: number;
   /** 벽 끝에 비워 둘 폭(px). 데스크톱에서 우체통이 벽 끝에 서고 도름이는 그 안쪽에 쉰다(2026-10-30). */
@@ -98,8 +101,11 @@ export function useDoreumiLocomotion(options: Options) {
       boxSize.current = size;
     }
     const view = window.visualViewport;
+    // 자판(보이는 화면이 창보다 120px 넘게 낮음)이 떠 있고 자판을 따라가지 않으면 창 높이를 바닥으로 쓴다. 판정은 DoreumiHost read() 의 keyboard 와 같다.
+    const keyboardUp = !!view && window.innerHeight - view.height > 120;
+    const viewportHeight = !view || (keyboardUp && !latest.current.followKeyboard) ? window.innerHeight : view.height + view.offsetTop;
     const floorHome = latest.current.phone && latest.current.mobileWallDocking && !wallDockedRef.current && !latest.current.forceWallDock;
-    return { width: size.width, height: size.height, viewportWidth: window.innerWidth, viewportHeight: view ? view.height + view.offsetTop : window.innerHeight, occupiedBottom: latest.current.occupiedBottom, ledges: latest.current.ledges, wallVisibleWidth: latest.current.wallVisibleWidth, wallReserve: latest.current.wallReserve, wallReserveRight: latest.current.wallReserveRight, homeVisibleWidth: floorHome ? size.width - wallInset(size.width) : undefined, homeAnchors: latest.current.homeAnchors ?? undefined };
+    return { width: size.width, height: size.height, viewportWidth: window.innerWidth, viewportHeight, occupiedBottom: latest.current.occupiedBottom, ledges: latest.current.ledges, wallVisibleWidth: latest.current.wallVisibleWidth, wallReserve: latest.current.wallReserve, wallReserveRight: latest.current.wallReserveRight, homeVisibleWidth: floorHome ? size.width - wallInset(size.width) : undefined, homeAnchors: latest.current.homeAnchors ?? undefined };
   }, []);
   /** 놓았을 때·공연 뒤 돌아갈 벽: 화면이 정한 벽(homeSide)이 먼저, 없으면 가까운 벽(휴대폰도 같다, 2026-10-07). */
   const homeOf = useCallback((x: number, b: MotionBounds): WallSide => latest.current.homeSide ?? homeWall(x, b, latest.current.phone), []);
@@ -242,8 +248,9 @@ export function useDoreumiLocomotion(options: Options) {
     let b = bounds();
     const landing = homeOf(state.current.x, b);
     // 휴대폰에서 사용자가 직접 놓은 쪽은 기억해 다음에도 그쪽에 선다(화면이 벽을 정한 곳은 제외).
-    if (rememberPlacement && latest.current.phone && !latest.current.homeSide) {
-      rememberPhoneSide(landing);
+    // 홈처럼 화면이 벽을 정한 곳(homeSide)에서도 벽에 붙여 빼꼼 두기 · 꺼내기는 사용자의 선택이라 그대로 기억한다. 어느 쪽 벽인지만 기억하지 않는다.
+    if (rememberPlacement && latest.current.phone) {
+      if (!latest.current.homeSide) rememberPhoneSide(landing);
       if (latest.current.mobileWallDocking && !latest.current.forceWallDock) {
         const docked = isWallDrop(state.current.x, b);
         wallDockedRef.current = docked; setWallDocked(docked); rememberWallDock(docked);
