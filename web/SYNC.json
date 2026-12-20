@@ -451,9 +451,9 @@
       "sha256": "f1e9e46ceb64d018139488ae92c78c73a603e66e7e9fe601452c4e12bdd86da1"
     },
     "package.json": {
-      "blob": "e77cdd69c3af7e00e267721e2c8e30e11ca53c3b",
+      "blob": "42e235971239a3d96a650141a86ad2d28e12c08b",
       "bytes": 960,
-      "sha256": "ab45d0c5cd64acd54a065bfd26602fe3315c7e7b94b1f8e933fffdf03f616452"
+      "sha256": "4149ba3023988abac5e3e5fc4f78a5501dfcf541b9d4391cc762b9221cac6e69"
     },
     "public/doreumi/NOTICE.txt": {
       "blob": "dcbc6699dfaee0e07a82112b3ab864b70505baba",
@@ -3736,9 +3736,9 @@
       "sha256": "80723ab387632fbbc6ae6cec665ebcac3f88891d94e86ffea97432ccc7bb2ef9"
     },
     "src/components/doreumi/useDoreumiLocomotion.ts": {
-      "blob": "ffd4fc9bf60f788aac64831367431b0bb31320f0",
-      "bytes": 42493,
-      "sha256": "35133e2c8303bce8e5cf31df2ea9b0e2b4100fbb56010cddc2da4405435aa45f"
+      "blob": "388ccae94574a28a4becbf6697c885071f809ed4",
+      "bytes": 43491,
+      "sha256": "f4bc77bbcf665c2169d2224f8dd78aa06f9c431f03994d8b02501fa3a1d933f7"
     },
     "src/components/doreumi/useDoreumiPersonality.ts": {
       "blob": "69721767855ea91896c21335aa64ade342826cdf",
@@ -4190,8 +4190,8 @@
   "note": "도름스(DoRms) 개편 브랜치에서 scripts/doreumi/upstream-sync.mjs 로 맞춘 상태. 다음 동기화의 비교 기준이라 손으로 고치지 않는다.",
   "originalAssetsPin": "b2cb2a6f7646a298c577a2dbe510a2a75cb9161b",
   "source": {
-    "branch": "claude/1217-comment-dock",
-    "commit": "c2403145816dbc2fb4bac077f65bf0ebd2fec043",
+    "branch": "claude/next-sharp-patch-1220",
+    "commit": "345bbb8fceab913f11faf16620abf22814f1f226",
     "dirty": false,
     "project": "DoRms"
   }
