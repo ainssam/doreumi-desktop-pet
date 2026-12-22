@@ -42,6 +42,8 @@ type Options = {
 /** 호스트가 그릴 동작: 달리는 방향, 턱 넘기 동작·방향, 나들이 중 잠깐 하는 동작. */
 export type LocomotionMotion = { heading: WallSide; stepAction: string | null; stepFacing: WallSide | "front-left" | "front-right" | null; pauseAction: string | null };
 const sameMotion = (a: LocomotionMotion, b: LocomotionMotion) => a.heading === b.heading && a.stepAction === b.stepAction && a.stepFacing === b.stepFacing && a.pauseAction === b.pauseAction;
+/** 인라인 변수를 값이 바뀔 때만 쓴다. */
+const writeVar = (node: HTMLElement, name: string, value: string) => { if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value); };
 type Pointer = { id: number; target: HTMLElement; startX: number; startY: number; offsetX: number; offsetY: number; dragged: boolean };
 /**
  * 휴대폰에서 사용자가 도름이를 끌어 놓은 벽(왼쪽·오른쪽)을 이 기기에 기억한다. 다음 방문·새로 고침에도 가장 최근에 놓은 쪽에 선다
@@ -114,12 +116,13 @@ export function useDoreumiLocomotion(options: Options) {
   const paint = useCallback(() => {
     const node = latest.current.elementRef.current;
     if (!node) return;
-    node.style.setProperty("--doreumi-drag-x", `${state.current.x}px`);
-    node.style.setProperty("--doreumi-drag-y", `${state.current.y}px`);
-    node.dataset.locomotion = state.current.phase;
+    // 매 장 부르는 자리다. 값이 그대로면 쓰지 않는다: 같은 값을 다시 써도 속성 감시 장치(부록 판 바닥 재기 등)가 깨어난다.
+    writeVar(node, "--doreumi-drag-x", `${state.current.x}px`);
+    writeVar(node, "--doreumi-drag-y", `${state.current.y}px`);
+    if (node.dataset.locomotion !== state.current.phase) node.dataset.locomotion = state.current.phase;
     setAtRestSide(state.current.phase === "idle" && !positioned.current && !stage.current);
     const squash = state.current.phase === "stepping" ? state.current.squash : null;
-    if (squash) { node.style.setProperty("--doreumi-squash-x", squash[0].toFixed(3)); node.style.setProperty("--doreumi-squash-y", squash[1].toFixed(3)); }
+    if (squash) { writeVar(node, "--doreumi-squash-x", squash[0].toFixed(3)); writeVar(node, "--doreumi-squash-y", squash[1].toFixed(3)); }
     else { node.style.removeProperty("--doreumi-squash-x"); node.style.removeProperty("--doreumi-squash-y"); }
     // 턱 위에 멈춰 선 채(나들이가 끼어들기로 멈춤) 쉬면 CSS 의 쉬는 자리 바닥을 턱 높이만큼 올린다.
     // 쉬는 자리 바닥(CSS)과 지금 자리 바닥의 차이. 턱 위면 올리고, 턱 사이 낮은 바닥이면 내린다(음수).
@@ -130,7 +133,7 @@ export function useDoreumiLocomotion(options: Options) {
       const rest = restBottom !== null && restBottom !== undefined ? b.viewportHeight - restBottom : surfaceAt(-1e6, { ...b, ledges: [] });
       lift = rest - surfaceAt(state.current.x + b.width / 2, b);
     }
-    if (Math.abs(lift) > .5) node.style.setProperty("--doreumi-ledge-lift", `${Math.round(lift)}px`); else node.style.removeProperty("--doreumi-ledge-lift");
+    if (Math.abs(lift) > .5) writeVar(node, "--doreumi-ledge-lift", `${Math.round(lift)}px`); else node.style.removeProperty("--doreumi-ledge-lift");
     if (published.current.phase !== state.current.phase) setPhase(state.current.phase);
     if (published.current.side !== state.current.side) setSide(state.current.side);
     published.current = { phase: state.current.phase, side: state.current.side };
@@ -202,8 +205,8 @@ export function useDoreumiLocomotion(options: Options) {
     if (result.state && !sample.paused) {
       if (!positioned.current) setAtRestSide(false);
       state.current.x = result.state.x; positioned.current = true;
-      node.style.setProperty("--doreumi-rest-x", `${result.state.x}px`);
-      if (result.state.blocked) node.removeAttribute("data-stage-moving"); else node.dataset.stageMoving = sample.action;
+      writeVar(node, "--doreumi-rest-x", `${result.state.x}px`);
+      if (result.state.blocked) node.removeAttribute("data-stage-moving"); else if (node.dataset.stageMoving !== sample.action) node.dataset.stageMoving = sample.action;
       const nextSide = homeOf(result.state.x, stageBounds); state.current.side = nextSide;
       if (published.current.side !== nextSide) { published.current.side = nextSide; setSide(nextSide); }
     }

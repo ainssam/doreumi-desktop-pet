@@ -17,7 +17,7 @@ import { applyDressColors, createDressUniforms, DRESS_FRAGMENT, DRESS_FRAGMENT_U
 import { applyDoreumiToneTree, createDoreumiToneUniforms, injectDoreumiTone } from '@/lib/doreumi/doreumiTone';
 import type { DoreumiDress } from '@/lib/doreumi/items';
 import { createTeacherKit, type TeacherKit, type TeacherSide } from '@/lib/doreumi/motion-teacher';
-import { createPace, DOREUMI_FRAME_WAIT_MARGIN_MS, DOREUMI_MEASURE_EVERY_DRAWS, doreumiFrameBudget, doreumiLowPower, LOW_POWER_TOUCH_FRAME_MS, reducedMotionQuery, stepPace, TOUCH_RESUME_MS } from '@/lib/doreumi/motion-budget';
+import { createPace, DOREUMI_FRAME_WAIT_MARGIN_MS, DOREUMI_MEASURE_EVERY_DRAWS, DOREUMI_MEASURE_FRAMES, doreumiFrameBudget, doreumiLowPower, LOW_POWER_TOUCH_FRAME_MS, reducedMotionQuery, stepPace, TOUCH_RESUME_MS } from '@/lib/doreumi/motion-budget';
 import { doreumiMotionRest, subscribeDoreumiMotionRest } from '@/lib/doreumi/motionRest';
 import { DOREUMI_MODEL_URL } from '@/lib/doreumi/motion-asset-urls';
 
@@ -270,7 +270,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     holder.position.y = -initialBounds.min.y;
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(.44, 32), new THREE.MeshBasicMaterial({ color: 0x6d5f50, transparent: true, opacity: .09, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.scale.y = .52; shadow.position.y = .003; scene.add(shadow);
-    let active = true, visible = true, inspectionPaused = false, frame = 0, waitTimer: ReturnType<typeof setTimeout> | undefined, drawsSinceMeasure = 0, lastTime = 0, elapsed = 0, renderedFrames = 0;
+    let active = true, visible = true, inspectionPaused = false, frame = 0, waitTimer: ReturnType<typeof setTimeout> | undefined, drawsSinceMeasure = 0, measureFrames = 0, lastTime = 0, elapsed = 0, renderedFrames = 0;
     let expression: DoreumiExpression = 'neutral', expressionRequest = 0, blinkUntil = 0, nextBlink = 3.6;
     let prop: { id: string; root: THREE.Group; config: Attachment } | null = null, propRequest = 0, propError: string | null = null;
     let selectedPropAction = '';
@@ -468,7 +468,13 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
       if (touching) { pace.last = 0; pace.drawn.length = 0; }
       const minFrameMs = touching ? Math.max(doreumiFrameBudget(playing, lowPower), LOW_POWER_TOUCH_FRAME_MS) : Math.max(doreumiFrameBudget(playing, lowPower), stepPace(pace, now));
       // 2ms slack keeps a 30fps budget on every second frame of a 60Hz screen.
-      if (pace.forceSkip || (lastTime && now - lastTime < minFrameMs - 2)) { pace.lastDrew = false; frame = requestAnimationFrame(tick); return; }
+      if (pace.forceSkip || (lastTime && now - lastTime < minFrameMs - 2)) {
+        pace.lastDrew = false;
+        // 재기에 필요한 두 장(그린 뒤의 간격, 화면 자체의 간격)을 얻었으면 다음 그릴 때까지는 화면을 깨우지 않는다.
+        // 드물게 그리는 컴퓨터(초당 8~20장)는 그 사이에 여러 장이 비므로 여기서 가장 많이 쉰다. 그리는 장수는 그대로다.
+        if (!pace.forceSkip && --measureFrames <= 0) waitForDraw(lastTime, minFrameMs); else frame = requestAnimationFrame(tick);
+        return;
+      }
       pace.lastDrew = true;
       const dt = lastTime ? Math.min((now - lastTime) / 1000, .25) : 0; lastTime = now; elapsed += dt;
       motion!.update(dt * playbackRate);
@@ -484,11 +490,16 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     // draws it waits on a timer instead (idle: 30 main frames a second, not 60). Every fourth draw keeps the next frames
     // so the pace governor can still measure misses and the screen interval. Fast draws (a walk, a performance) stay on frames.
     function scheduleAfterDraw(now: number, minFrameMs: number) {
-      // From the frame's own time, so a slow draw shortens the sleep instead of missing the screen frame it was aiming for.
-      const wait = now + minFrameMs - DOREUMI_FRAME_WAIT_MARGIN_MS - performance.now();
-      if (++drawsSinceMeasure >= DOREUMI_MEASURE_EVERY_DRAWS || minFrameMs < 2 * DOREUMI_FRAME_WAIT_MARGIN_MS || wait <= 0) {
-        drawsSinceMeasure = 0; frame = requestAnimationFrame(tick); return;
+      const late = now + minFrameMs - DOREUMI_FRAME_WAIT_MARGIN_MS <= performance.now();
+      if (++drawsSinceMeasure >= DOREUMI_MEASURE_EVERY_DRAWS || minFrameMs < 2 * DOREUMI_FRAME_WAIT_MARGIN_MS || late) {
+        drawsSinceMeasure = 0; measureFrames = DOREUMI_MEASURE_FRAMES; frame = requestAnimationFrame(tick); return;
       }
+      waitForDraw(now, minFrameMs);
+    }
+    function waitForDraw(drawnAt: number, minFrameMs: number) {
+      // From the drawn frame's own time, so a slow draw shortens the sleep instead of missing the screen frame it was aiming for.
+      const wait = drawnAt + minFrameMs - DOREUMI_FRAME_WAIT_MARGIN_MS - performance.now();
+      if (wait <= 0) { frame = requestAnimationFrame(tick); return; }
       pace.last = 0;
       waitTimer = setTimeout(() => { waitTimer = undefined; if (!disposed && !isPaused()) frame = requestAnimationFrame(tick); else lastTime = 0; }, wait);
     }

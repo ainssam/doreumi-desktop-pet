@@ -3736,9 +3736,9 @@
       "sha256": "80723ab387632fbbc6ae6cec665ebcac3f88891d94e86ffea97432ccc7bb2ef9"
     },
     "src/components/doreumi/useDoreumiLocomotion.ts": {
-      "blob": "388ccae94574a28a4becbf6697c885071f809ed4",
-      "bytes": 43491,
-      "sha256": "f4bc77bbcf665c2169d2224f8dd78aa06f9c431f03994d8b02501fa3a1d933f7"
+      "blob": "383846abf2328e4b5dcc3a85c870ba1f5eab7286",
+      "bytes": 43930,
+      "sha256": "2f1b0a8efc44fdbfeac755e7b96ef8b7c9d984207b28b3b8100629880d10e52b"
     },
     "src/components/doreumi/useDoreumiPersonality.ts": {
       "blob": "69721767855ea91896c21335aa64ade342826cdf",
@@ -3786,9 +3786,9 @@
       "sha256": "f9d0be135c53e05ecda2a6ba99a9332ddfdf119a0a179fa6dcbb43a73c5f73bb"
     },
     "src/lib/doreumi/motion-budget.ts": {
-      "blob": "e2a74bfe336bbda8659f205f9fe01a60a42a4fd2",
-      "bytes": 8715,
-      "sha256": "6d296615b3f1509faa14c8785b85daf21f5a7021a9dda3b551b370ce76d50793"
+      "blob": "da1be36e6eb4a8746a59f34d37c9656e92115699",
+      "bytes": 8882,
+      "sha256": "0eab863f0761986e8616879999cd7be741af37b3210ebd4a5f03e350454eef2b"
     },
     "src/lib/doreumi/motion-camera.ts": {
       "blob": "504fc02f128336ec9729ccebbdaddfec473d89a1",
@@ -3891,9 +3891,9 @@
       "sha256": "5d99480b283510da14704a0c1bdddaa2d7df55ff6268b6be4958265b572c3f8f"
     },
     "src/lib/doreumi/motion-runtime.ts": {
-      "blob": "42b9d1a8df42268553b16cc1c83b8b06d4fb85a0",
-      "bytes": 54108,
-      "sha256": "4d58add8c385416379021e098f6a60b14cad54a2046d90612e6bb11b93976eb5"
+      "blob": "8433c88143513129fc26454ff755168a71a5724e",
+      "bytes": 54900,
+      "sha256": "c040a678b8ae36a53ccb2188e875634ff884aa899470c2a58b2b4312c41123ea"
     },
     "src/lib/doreumi/motion-skin-probes.ts": {
       "blob": "7a6a2378e3b9e2220271d20ef2ed53975e26015a",
@@ -4190,8 +4190,8 @@
   "note": "도름스(DoRms) 개편 브랜치에서 scripts/doreumi/upstream-sync.mjs 로 맞춘 상태. 다음 동기화의 비교 기준이라 손으로 고치지 않는다.",
   "originalAssetsPin": "b2cb2a6f7646a298c577a2dbe510a2a75cb9161b",
   "source": {
-    "branch": "claude/next-sharp-patch-1220",
-    "commit": "345bbb8fceab913f11faf16620abf22814f1f226",
+    "branch": "claude/pc-nohas",
+    "commit": "3482c94556abcc77e9e127a70305287b0ba478d4",
     "dirty": false,
     "project": "DoRms"
   }
