@@ -29,6 +29,8 @@ export const TOUCH_RESUME_MS = 300;
 export const DOREUMI_FRAME_WAIT_MARGIN_MS = 10;
 /** One draw in this many keeps the following frames, which is what the pace governor measures with. */
 export const DOREUMI_MEASURE_EVERY_DRAWS = 4;
+/** How many undrawn frames a measuring draw keeps: the first times the draw itself, the second the screen's own interval. */
+export const DOREUMI_MEASURE_FRAMES = 2;
 
 let coarse: MediaQueryList | null | undefined;
 let narrow: MediaQueryList | null | undefined;
