@@ -3726,9 +3726,9 @@
       "sha256": "377c94558221a6e2d1ee593b7c4f9f27ca57b8ca171226b24a6bbe6559879217"
     },
     "src/components/doreumi/DoreumiAvatar.tsx": {
-      "blob": "65e8f3cf300b5d2e4ebf47898d0ed39e92b85b0e",
-      "bytes": 10830,
-      "sha256": "91eb157bf4fc9a37b0c307327a737813aa4d8c178d80dfc263b8734fa82f9590"
+      "blob": "3350b953dc0c056d5c867bfcd533db26de587840",
+      "bytes": 10924,
+      "sha256": "9a80ed9d9e44457c8f255b040f9d174ce7392e23f252faf84eb7437c660da044"
     },
     "src/components/doreumi/locomotion.ts": {
       "blob": "52c8dfe40c0c4b206c18770e10938edbf30d8680",
@@ -3736,9 +3736,9 @@
       "sha256": "80723ab387632fbbc6ae6cec665ebcac3f88891d94e86ffea97432ccc7bb2ef9"
     },
     "src/components/doreumi/useDoreumiLocomotion.ts": {
-      "blob": "383846abf2328e4b5dcc3a85c870ba1f5eab7286",
-      "bytes": 43930,
-      "sha256": "2f1b0a8efc44fdbfeac755e7b96ef8b7c9d984207b28b3b8100629880d10e52b"
+      "blob": "045001646889e3d8c5e836111e5c6aa1a07a9e93",
+      "bytes": 44389,
+      "sha256": "73fb79b59742ad57ff0b5a20c2d77a390fed4ef4809adfaac1e7e8a710fdf4aa"
     },
     "src/components/doreumi/useDoreumiPersonality.ts": {
       "blob": "69721767855ea91896c21335aa64ade342826cdf",
@@ -3885,15 +3885,20 @@
       "bytes": 3821,
       "sha256": "d78e388d780333c30c03154ec0f2d2f96283a710fe379856ac1b3d381a30b809"
     },
+    "src/lib/doreumi/motion-retry.ts": {
+      "blob": "6f0f198b8facf1a1c7148b7cc0115c683378d00e",
+      "bytes": 1377,
+      "sha256": "5d4ea49f689780ffe17e03a4fbc9cd7b84a4442eda97569625122a9079b3242f"
+    },
     "src/lib/doreumi/motion-rig.ts": {
       "blob": "1f3b7d062323b51d3f28401ef0d14a0fe9da1a58",
       "bytes": 10178,
       "sha256": "5d99480b283510da14704a0c1bdddaa2d7df55ff6268b6be4958265b572c3f8f"
     },
     "src/lib/doreumi/motion-runtime.ts": {
-      "blob": "8433c88143513129fc26454ff755168a71a5724e",
-      "bytes": 54900,
-      "sha256": "c040a678b8ae36a53ccb2188e875634ff884aa899470c2a58b2b4312c41123ea"
+      "blob": "6b8c88701fcbeeee005820402a5bcedb6a4fb263",
+      "bytes": 55537,
+      "sha256": "13ce750ae19d6e66f1409088b17b980f4812649afec1654e411da2564637091e"
     },
     "src/lib/doreumi/motion-skin-probes.ts": {
       "blob": "7a6a2378e3b9e2220271d20ef2ed53975e26015a",
@@ -3934,6 +3939,11 @@
       "blob": "711fa9bd6f4bbe18ec6582f19ff2f081abcd1a64",
       "bytes": 1169,
       "sha256": "f0af3be3d61d37eff0a52ad1db8c69cfcea9d2d05787300bfe92de7eb01969d8"
+    },
+    "src/lib/veilPause.ts": {
+      "blob": "28a2e7abe8174dc74148169c284647958f6e9ee8",
+      "bytes": 13969,
+      "sha256": "19631374430b0aed3e50ee9d4684f0b88f418f12b6e74181cc5503808352e673"
     },
     "tests/alias-hooks.mjs": {
       "blob": "381fcea51a577ee7b316b2b8c8a8bc0ba235abb3",
@@ -4091,9 +4101,9 @@
       "sha256": "0b40ae81b7c0aeb5649a0714a094fdb3482c237b0eb611731f20b99f1041d3b3"
     },
     "tests/doreumi-motion-loading.test.mts": {
-      "blob": "6344f3e6b830775897e3f5ad1547c7f70a2f332a",
-      "bytes": 16025,
-      "sha256": "4f70620a42ca41a4ad84641058610bcc031b1586d2824b7dee63ee115a3a6c26"
+      "blob": "693eba77aebf7cf7e92d91948372a4d500fa14ba",
+      "bytes": 16139,
+      "sha256": "403249410876a63f222222da88cf3767393737a6c93df3348838fa5cb02ad398"
     },
     "tests/doreumi-personality.test.mjs": {
       "blob": "bbf6a129f912d610cd15522cf3ba83396e9ddc74",
@@ -4190,8 +4200,8 @@
   "note": "도름스(DoRms) 개편 브랜치에서 scripts/doreumi/upstream-sync.mjs 로 맞춘 상태. 다음 동기화의 비교 기준이라 손으로 고치지 않는다.",
   "originalAssetsPin": "b2cb2a6f7646a298c577a2dbe510a2a75cb9161b",
   "source": {
-    "branch": "claude/pc-nohas",
-    "commit": "3482c94556abcc77e9e127a70305287b0ba478d4",
+    "branch": "claude/pc-sec",
+    "commit": "23bb914501efd41d5dae917b9d4fd9405631dff9",
     "dirty": false,
     "project": "DoRms"
   }

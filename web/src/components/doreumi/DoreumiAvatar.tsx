@@ -5,6 +5,7 @@ import type { DoreumiFacing, DoreumiInspection, DoreumiRenderer } from '@/lib/do
 import { dressKey, type DoreumiDress } from '@/lib/doreumi/items';
 import type { DoreumiLook } from '@/lib/doreumi/seasons';
 import type { DoreumiStageHandler } from '@/lib/doreumi/motion-travel';
+import { fetchTwice } from '@/lib/doreumi/motion-retry';
 
 // Same numbers as DOREUMI_STABLE_FRAMING in motion-runtime (kept here so the heavy runtime stays lazily loaded).
 const STABLE = { top: .32, bottom: .25, side: .25 };
@@ -108,7 +109,7 @@ export const DoreumiAvatar = forwardRef<DoreumiAvatarHandle, DoreumiAvatarProps>
     const restored = () => { clearTimeout(restoreWait); if (generation < CONTEXT_RESTORES_MAX) setGeneration(value => value + 1); };
     element.addEventListener('webglcontextlost', lost); element.addEventListener('webglcontextrestored', restored);
     setStatus('loading');
-    void import('@/lib/doreumi/motion-runtime').then(module => module.createDoreumiRenderer(element, controller.signal, frame => latest.current.onMotionFrame?.(frame), stableFraming ? module.DOREUMI_STABLE_FRAMING : undefined, fitDress)).then(async instance => {
+    void fetchTwice(() => import('@/lib/doreumi/motion-runtime'), controller.signal).then(module => module.createDoreumiRenderer(element, controller.signal, frame => latest.current.onMotionFrame?.(frame), stableFraming ? module.DOREUMI_STABLE_FRAMING : undefined, fitDress)).then(async instance => {
       renderer = instance;
       if (controller.signal.aborted) { instance.dispose(); return; }
       runtime.current = instance;
