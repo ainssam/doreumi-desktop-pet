@@ -139,6 +139,7 @@ function avatarHarness({ hold = false, frameFails = false } = {}) {
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx: (type: string, props: RenderNode['props']) => ({ type, props }), jsxs: (type: string, props: RenderNode['props']) => ({ type, props }) };
       if (name === '@/lib/doreumi/items') return { dressKey: JSON.stringify };
+      if (name === '@/lib/doreumi/motion-retry') return { fetchTwice: (load: () => Promise<unknown>) => load() };
       if (name === '@/lib/doreumi/motion-runtime') return { createDoreumiRenderer: (_canvas: unknown, nextSignal: AbortSignal) => { creates++; signal = nextSignal; return model.promise; } };
       throw new Error(`Unexpected module ${name}`);
     },

@@ -19,7 +19,9 @@ import type { DoreumiDress } from '@/lib/doreumi/items';
 import { createTeacherKit, type TeacherKit, type TeacherSide } from '@/lib/doreumi/motion-teacher';
 import { createPace, DOREUMI_FRAME_WAIT_MARGIN_MS, DOREUMI_MEASURE_EVERY_DRAWS, DOREUMI_MEASURE_FRAMES, doreumiFrameBudget, doreumiLowPower, LOW_POWER_TOUCH_FRAME_MS, reducedMotionQuery, stepPace, TOUCH_RESUME_MS } from '@/lib/doreumi/motion-budget';
 import { doreumiMotionRest, subscribeDoreumiMotionRest } from '@/lib/doreumi/motionRest';
+import { watchVeil } from '@/lib/veilPause';
 import { DOREUMI_MODEL_URL } from '@/lib/doreumi/motion-asset-urls';
+import { fetchTwice } from '@/lib/doreumi/motion-retry';
 
 /** front-left·front-right: 진행 방향으로 반쯤(45도) 돈 모습. 턱 점프처럼 팔 동작도 보이고 방향도 읽혀야 할 때. */
 export type DoreumiFacing = 'left' | 'right' | 'front' | 'front-left' | 'front-right';
@@ -143,10 +145,11 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
   const textures = new Map<string, THREE.Texture>();
   const textureRequests = new Map<string, Promise<THREE.Texture>>();
   let disposed = false;
+  let stopVeil = () => {};
   async function texture(id: string) {
     const cached = textures.get(id); if (cached) return cached;
     const pending = textureRequests.get(id); if (pending) return pending;
-    const request = textureLoader.loadAsync(id === 'skin' ? `${BASE}/face-skin.webp` : `${BASE}/expressions/${id}.webp`).then(map => {
+    const request = fetchTwice(() => textureLoader.loadAsync(id === 'skin' ? `${BASE}/face-skin.webp` : `${BASE}/expressions/${id}.webp`), signal, () => disposed).then(map => {
       if (disposed || signal.aborted) { map.dispose(); throw new DOMException('Disposed', 'AbortError'); }
       map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.minFilter = THREE.LinearFilter; map.magFilter = THREE.LinearFilter; map.generateMipmaps = false;
       textures.set(id, map); return map;
@@ -154,9 +157,12 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     textureRequests.set(id, request); return request;
   }
   async function loadModel(url: string) {
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw new Error(`Doreumi asset ${response.status}`);
-    const gltf = await loader.parseAsync(await response.arrayBuffer(), `${BASE}/`);
+    const bytes = await fetchTwice(async () => {
+      const response = await fetch(url, { signal });
+      if (!response.ok) throw new Error(`Doreumi asset ${response.status}`);
+      return response.arrayBuffer();
+    }, signal, () => disposed);
+    const gltf = await loader.parseAsync(bytes, `${BASE}/`);
     if (disposed || signal.aborted) { disposeObject(gltf.scene); throw new DOMException('Disposed', 'AbortError'); }
     let meshCount = 0, textureMissing = false;
     gltf.scene.traverse(object => {
@@ -176,7 +182,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
   let motion: DoreumiMotion | undefined;
   let manifest: Manifest;
   try {
-    const result = await Promise.all([loadModel(DOREUMI_MODEL_URL).then(gltf => { model = gltf.scene; return gltf; }), texture('skin'), texture('neutral'), fetch(`${BASE}/manifest.json`, { signal }).then(async r => { if (!r.ok) throw new Error('Doreumi manifest unavailable'); return await r.json() as Manifest; })]);
+    const result = await Promise.all([loadModel(DOREUMI_MODEL_URL).then(gltf => { model = gltf.scene; return gltf; }), texture('skin'), texture('neutral'), fetchTwice(() => fetch(`${BASE}/manifest.json`, { signal }).then(async r => { if (!r.ok) throw new Error('Doreumi manifest unavailable'); return await r.json() as Manifest; }), signal, () => disposed)]);
     if (signal.aborted) throw new DOMException('Disposed', 'AbortError');
     const [gltf, skin, neutral, assetManifest] = result; manifest = assetManifest;
     motion = new DoreumiMotion(model!, gltf.animations);
@@ -270,6 +276,8 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     holder.position.y = -initialBounds.min.y;
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(.44, 32), new THREE.MeshBasicMaterial({ color: 0x6d5f50, transparent: true, opacity: .09, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.scale.y = .52; shadow.position.y = .003; scene.add(shadow);
+    // 화면을 덮는 흐린 창 뒤에 있는 동안은 자세를 그대로 두고 그리기를 쉰다(lib/veilPause). 창이 닫히면 그 자세에서 이어 간다.
+    let behindVeil = false;
     let active = true, visible = true, inspectionPaused = false, frame = 0, waitTimer: ReturnType<typeof setTimeout> | undefined, drawsSinceMeasure = 0, measureFrames = 0, lastTime = 0, elapsed = 0, renderedFrames = 0;
     let expression: DoreumiExpression = 'neutral', expressionRequest = 0, blinkUntil = 0, nextBlink = 3.6;
     let prop: { id: string; root: THREE.Group; config: Attachment } | null = null, propRequest = 0, propError: string | null = null;
@@ -291,7 +299,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     let requestedAction = 'Idle';
     const locomoting = () => MOVING_ACTIONS.has(lastRenderedAction) || MOVING_ACTIONS.has(requestedAction);
     // 도름이 설정의 '쉬게 하기'를 켜면 그리기를 멈추고 제자리에 서 있는다(정지 기능, 2026-10-07).
-    const isPaused = () => !active || !visible || document.hidden || inspectionPaused || doreumiMotionRest();
+    const isPaused = () => !active || !visible || document.hidden || inspectionPaused || behindVeil || doreumiMotionRest();
     const pendingProps = new Set<THREE.Group>();
     const skinned: THREE.SkinnedMesh[] = [];
     model!.traverse(object => { if (object instanceof THREE.SkinnedMesh && object.name !== 'DoreumiGarment') skinned.push(object); });
@@ -508,6 +516,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
     const visibilityChanged = () => schedule(); document.addEventListener('visibilitychange', visibilityChanged);
     const reducedChanged = () => { lowPower = doreumiLowPower(); schedule(); }; reduced.addEventListener('change', reducedChanged);
     const stopRest = subscribeDoreumiMotionRest(() => schedule());
+    stopVeil = watchVeil(() => canvas, behind => { behindVeil = behind; schedule(); });
     const touched = (event: Event) => {
       if (event.type !== 'touchmove') touchDown = event.type === 'touchstart' || ((event as TouchEvent).touches?.length ?? 0) > 0;
       if (!lowPower || softwareRendering) return;
@@ -710,7 +719,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
       },
       dispose() {
         if (disposed) return; disposed = true; cancelLoop(); resizeObserver.disconnect();
-        document.removeEventListener('visibilitychange', visibilityChanged); reduced.removeEventListener('change', reducedChanged); stopRest();
+        document.removeEventListener('visibilitychange', visibilityChanged); reduced.removeEventListener('change', reducedChanged); stopRest(); stopVeil();
         touchEvents.forEach(name => window.removeEventListener(name, touched, true)); document.removeEventListener('scroll', touched, true); clearTimeout(touchResume);
         dressRequest++; dressItems.forEach(takeOffDressItem); dressItems = [];
         teacher?.dispose(); teacher = null;
@@ -718,7 +727,7 @@ export async function createDoreumiRenderer(canvas: HTMLCanvasElement, signal: A
       },
     };
   } catch (error) {
-    disposed = true; motion?.dispose(); if (model) disposeObject(model); textures.forEach(t => t.dispose()); renderer.dispose(); throw error;
+    disposed = true; stopVeil(); motion?.dispose(); if (model) disposeObject(model); textures.forEach(t => t.dispose()); renderer.dispose(); throw error;
   }
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { doreumiMotionRest } from "@/lib/doreumi/motionRest";
+import { watchVeil } from "@/lib/veilPause";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { applyStepFrame, clampPosition, finishStep, homeWall, homeX, importedStageFits, isWallDrop, restYAt, startExcursion, stepImportedStage, stepLocomotion, surfaceAt, wallInset, wallX, type ImportedStageState, type Ledge, type MotionBounds, type MotionState, type LocomotionPhase, type WallSide } from "./locomotion";
 import type { LedgeStyle } from "@/lib/doreumi/motion-ledge";
@@ -171,7 +172,7 @@ export function useDoreumiLocomotion(options: Options) {
     latest.current.elementRef.current?.removeAttribute("data-stage-moving");
     setRestSide(state.current.side);
   }, []);
-  const suspended = useRef(false);
+  const suspended = useRef(false), veiled = useRef(false);
   const onMotionFrame = useCallback<DoreumiStageHandler>((sample: DoreumiStageFrame) => {
     const node = latest.current.elementRef.current;
     if (!node || suspended.current) return;
@@ -231,6 +232,7 @@ export function useDoreumiLocomotion(options: Options) {
     bounds(); // 움직임을 시작할 때 몸 상자를 한 번 잰다(프레임 안에서는 다시 재지 않는다).
     const tick = (time: number) => {
       frame.current = null;
+      if (veiled.current) return; // 흐린 창 뒤: 그 자리에 선다. 창이 닫히면 아래 watchVeil 이 이어 가게 한다.
       // 시스템 '움직임 줄이기'여도 달리기·턱 넘기·나들이를 그대로 한다(2026-10-07 "뛰는거나 그런거가 안되는 경우").
       const reduced = latest.current.reducedMotion ?? doreumiMotionRest();
       if (!suspended.current && !(held.current && state.current.phase === "running")) state.current = stepLocomotion(state.current, time - last.current, bounds(true), reduced, { forcedStyle: latest.current.forcedStyle });
@@ -240,6 +242,10 @@ export function useDoreumiLocomotion(options: Options) {
     };
     frame.current = requestAnimationFrame(tick);
   }, [bounds, paint]);
+  useEffect(() => watchVeil(() => latest.current.elementRef.current, (behind) => {
+    veiled.current = behind;
+    if (!behind && frame.current === null && state.current.phase !== "idle" && state.current.phase !== "dragged") animate();
+  }), [animate]);
   const finish = useCallback((rememberPlacement = false) => {
     const held = pointer.current;
     if (!held) return;
